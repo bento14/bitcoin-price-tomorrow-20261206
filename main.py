@@ -1,26 +1,53 @@
 #!/usr/bin/env python3
-"""Bitcoin Price Tomorrow: One Number, One Reason.
+"""Bitcoin Price Tomorrow: one number, one reason.
 
-Writes the entry to /output/entry.txt: one exact BTC price in USD for the
-Binance BTC/USDT daily close at 00:00 UTC on 2026-12-07 (the day after the
-entry deadline), plus one sentence of reasoning. No network, no input files.
+Produces the entry file for the make.fun bounty: a single BTC price call
+for the Binance BTC/USDT daily close at 00:00 UTC on 2026-12-07, followed
+by one sentence of reasoning. Pure standard library, no network access,
+no input files, deterministic output.
 """
 
-import os
+from pathlib import Path
 
-ENTRY = (
-    "Bitcoin (BTC/USDT) daily close at 00:00 UTC on Dec 7: $45,000. "
-    "The $3.8B liquidation flush bottomed at $40,800 and dip buyers already "
-    "reclaimed $43,400, so the bounce stalls just under the $45,500 Dec 4 close."
-)
+PRICE_CALL = "$45,000"
+CLOSE_LABEL = "Bitcoin (BTC/USDT) daily close at 00:00 UTC on Dec 7"
+
+REASON_BITS = [
+    "The $3.8B liquidation flush bottomed at $40,800",
+    "and dip buyers already reclaimed $43,400,",
+    "so the bounce stalls just under the $45,500 Dec 4 close.",
+]
+
+ENTRY_LIMIT = 280
+TARGET = Path("/output/entry.txt")
+
+
+def build_entry() -> str:
+    """Assemble the headline and the reasoning into one entry line."""
+    headline = f"{CLOSE_LABEL}: {PRICE_CALL}."
+    return " ".join([headline, *REASON_BITS])
+
+
+def check_entry(text: str) -> None:
+    """Guard the entry: a single line, within the limit, naming the call."""
+    if not 1 <= len(text) <= ENTRY_LIMIT:
+        raise SystemExit(f"entry length {len(text)} outside 1-{ENTRY_LIMIT}")
+    if PRICE_CALL not in text:
+        raise SystemExit("entry is missing the price call")
+    if "\n" in text:
+        raise SystemExit("entry must be a single line")
+
+
+def write_entry(text: str) -> None:
+    TARGET.parent.mkdir(parents=True, exist_ok=True)
+    TARGET.write_text(text + "\n", encoding="utf-8")
+
 
 def main() -> None:
-    text = ENTRY.strip()
-    assert 1 <= len(text) <= 280, f"entry length {len(text)} outside 1-280"
-    out_dir = "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(text + "\n")
+    entry = build_entry()
+    check_entry(entry)
+    write_entry(entry)
+
 
 if __name__ == "__main__":
     main()
