@@ -16,3 +16,9 @@ BTC was trading near $43,389, with a day low of $40,833 after a flash
 crash from the Dec 4 close of $45,500, on roughly $3.8B of liquidations.
 The flush bottomed near $40,800 and dip buyers had already reclaimed
 $43,400, so the recovery runs out of room just below the prior close.
+
+## How it is built
+
+`main.py` assembles the entry from labelled segments (headline, flush,
+reclaim, stall), checks the result is a single line within 280 characters
+that names the price call, and writes it to `/output/entry.txt`.
