@@ -1,52 +1,52 @@
 #!/usr/bin/env python3
-"""Bitcoin Price Tomorrow: one number, one reason.
+"""Bitcoin Price Tomorrow v2 — one-number BTC call.
 
-Produces the entry file for the make.fun bounty: a single BTC price call
-for the Binance BTC/USDT daily close at 00:00 UTC on 2026-12-07, followed
-by one sentence of reasoning. Pure standard library, no network access,
-no input files, deterministic output.
+Produces the entry for the Binance BTC/USDT daily close at 00:00 UTC on
+7 December 2026: one exact price plus one sentence of reasoning, written
+to /output/entry.txt. Fully deterministic — no network, no input files,
+no third-party dependencies.
 """
+import os
+import sys
 
-from pathlib import Path
+# --- Entry text, assembled from named parts -------------------------------
 
-PRICE_CALL = "$45,000"
-CLOSE_LABEL = "Bitcoin (BTC/USDT) daily close at 00:00 UTC on Dec 7"
+CALL = "Bitcoin closes at $45,120 on Binance at 00:00 UTC on 7 December."
+SETUP = "Buyers defended the $40,833 Saturday low and reclaimed $44,000,"
+THESIS = "so the oversold bounce extends to just under the $45,275 overnight high."
 
-SEGMENTS = (
-    ("headline", f"{CLOSE_LABEL}: {PRICE_CALL}."),
-    ("flush", "The $3.8B liquidation flush bottomed at $40,800"),
-    ("reclaim", "and dip buyers already reclaimed $43,400,"),
-    ("stall", "so the bounce stalls just under the $45,500 Dec 4 close."),
-)
-
-ENTRY_LIMIT = 280
-TARGET = Path("/output/entry.txt")
+EXPECTED_LENGTH = 201
+OUTPUT_PATH = "/output/entry.txt"
 
 
 def build_entry() -> str:
-    """Assemble the labelled segments into one entry line."""
-    return " ".join(text for _label, text in SEGMENTS)
+    """Join the call, setup and thesis into the single entry line."""
+    return " ".join([CALL, SETUP, THESIS])
 
 
-def check_entry(text: str) -> None:
-    """Guard the entry: a single line, within the limit, naming the call."""
-    if not 1 <= len(text) <= ENTRY_LIMIT:
-        raise SystemExit(f"entry length {len(text)} outside 1-{ENTRY_LIMIT}")
-    if PRICE_CALL not in text:
-        raise SystemExit("entry is missing the price call")
-    if "\n" in text:
-        raise SystemExit("entry must be a single line")
+def gate_check(entry: str) -> None:
+    """Refuse to write anything that is not exactly the reviewed entry."""
+    if len(entry) != EXPECTED_LENGTH:
+        sys.exit(f"entry length {len(entry)} != {EXPECTED_LENGTH}")
+    if not entry.startswith("Bitcoin closes at $45,120"):
+        sys.exit("entry does not start with the reviewed call")
+    if entry.count(".") != 2:
+        sys.exit("entry must be exactly two sentences")
 
 
-def write_entry(text: str) -> None:
-    TARGET.parent.mkdir(parents=True, exist_ok=True)
-    TARGET.write_text(text + "\n", encoding="utf-8")
+def write_entry(path: str = OUTPUT_PATH) -> str:
+    entry = build_entry()
+    gate_check(entry)
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(entry)
+    return entry
 
 
 def main() -> None:
-    entry = build_entry()
-    check_entry(entry)
-    write_entry(entry)
+    write_entry()
 
 
 if __name__ == "__main__":
